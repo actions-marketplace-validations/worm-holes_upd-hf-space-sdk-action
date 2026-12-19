@@ -1,36 +1,73 @@
 # upd-hf-space-sdk-action
 
-#### Description
-upd-hf-space-sdk-action
+GitHub Action that keeps the SDK version of a [Hugging Face Space](https://huggingface.co/spaces) up to date. It reads the latest Gradio release from [PyPI](https://pypi.org/project/gradio/) and bumps the version declared in your Space's `README.md` metadata.
 
-#### Software Architecture
-Software architecture description
+## How it works
 
-#### Installation
+1. Fetches the latest stable Gradio version from the PyPI API.
+2. Downloads the target Space's `README.md` and replaces the `sdk_version` value.
+3. Uploads the updated `README.md` back to the Space via `huggingface_hub`.
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+If the Space is already on the latest version, no upload is performed.
 
-#### Instructions
+## Inputs
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+| Input   | Required | Default                    | Description                                                  |
+| ------- | -------- | -------------------------- | ------------------------------------------------------------ |
+| `token` | yes      | —                          | Hugging Face access token with **write** access to the Space |
+| `repo`  | no       | `${{ github.repository }}` | Hugging Face Space id, e.g. `worm-holes/my-space`            |
 
-#### Contribution
+## Usage
 
-1.  Fork the repository
-2.  Create Feat_xxx branch
-3.  Commit your code
-4.  Create Pull Request
+### 1. Create a Hugging Face token
 
+Create an access token with write permission on your Space at <https://huggingface.co/settings/tokens>, then add it as a repository secret (e.g. `HF_TOKEN`) under *Settings → Secrets and variables → Actions*.
 
-#### Gitee Feature
+### 2. Add a workflow
 
-1.  You can use Readme\_XXX.md to support different languages, such as Readme\_en.md, Readme\_zh.md
-2.  Gitee blog [blog.gitee.com](https://blog.gitee.com)
-3.  Explore open source project [https://gitee.com/explore](https://gitee.com/explore)
-4.  The most valuable open source project [GVP](https://gitee.com/gvp)
-5.  The manual of Gitee [https://gitee.com/help](https://gitee.com/help)
-6.  The most popular members  [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+```yaml
+name: Update Space SDK
+
+on:
+  schedule:
+    - cron: '0 0 * * 0'    # every Sunday at 00:00 UTC
+  workflow_dispatch:        # allow manual runs
+
+jobs:
+  update-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update Space SDK to latest
+        uses: worm-holes/upd-hf-space-sdk-action@main
+        with:
+          token: ${{ secrets.HF_TOKEN }}
+          repo: worm-holes/my-space
+```
+
+### Space id matches the GitHub repository
+
+When the Space id is the same as the calling GitHub repository, `repo` can be omitted:
+
+```yaml
+- uses: worm-holes/upd-hf-space-sdk-action@main
+  with:
+    token: ${{ secrets.HF_TOKEN }}
+```
+
+## Requirements
+
+- The Space must declare `sdk_version` in its `README.md` front matter (Spaces created from the default templates do).
+- The token must have write access to the Space.
+
+## Development
+
+```bash
+pip install -r requirements.txt
+python update.py --token <HF_TOKEN> --repo <owner/space>
+```
+
+The action is built from the [`Dockerfile`](Dockerfile) in this repository.
+
+## License
+
+[Apache License 2.0](LICENSE)

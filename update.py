@@ -7,15 +7,13 @@ from huggingface_hub import upload_file
 ENDPOINT = "https://huggingface.co/spaces"
 
 
-def latest_ver(repo: str = "gradio/default"):
-    response = requests.get(f"{ENDPOINT}/{repo}/blob/main/README.md")
+def latest_ver(package: str = "gradio"):
+    response = requests.get(f"https://pypi.org/pypi/{package}/json")
     response.raise_for_status()
-    content = response.text.replace("\n", "")
-    match = re.search(r"(?<=<code>).*?(?=</code>)", content)
-    return match.group(0) if match else None
+    return response.json()["info"]["version"]
 
 
-def upd_md(repo, version, output="../README.md"):
+def upd_md(repo, version, output="README.md"):
     response = requests.get(f"{ENDPOINT}/{repo}/raw/main/README.md")
     response.raise_for_status()
     text = response.text.replace("\r\n", "\n").replace("\r", "\n")
@@ -36,25 +34,34 @@ def upd_md(repo, version, output="../README.md"):
 
 def upd_sdk(token, repo):
     late_ver = latest_ver()
-    if late_ver:
-        readme = upd_md(repo, late_ver)
-        if readme:
-            msg = upload_file(
-                path_or_fileobj=readme,
-                path_in_repo="README.md",
-                repo_id=repo,
-                repo_type="space",
-                token=token,
-            )
-            print(f"{msg}")
+    if not late_ver:
+        print("Could not determine the latest SDK version, nothing to update.")
+        return
 
-    else:
-        print("No need to update gradio!")
+    print(f"Latest SDK version: {late_ver}")
+    readme = upd_md(repo, late_ver)
+    if not readme:
+        print(f"{repo} is already on SDK version {late_ver}, nothing to update.")
+        return
+
+    msg = upload_file(
+        path_or_fileobj=readme,
+        path_in_repo="README.md",
+        repo_id=repo,
+        repo_type="space",
+        token=token,
+    )
+    print(f"Updated {repo} to SDK version {late_ver}: {msg}")
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Reset restart HuggingFace space")
-    parser.add_argument("--token", required=True, help="Your HuggingFace Access Token")
+    parser = argparse.ArgumentParser(description="Update HuggingFace Space SDK version")
+    parser.add_argument(
+        "--token",
+        required=False,
+        default=os.getenv("HF_TOKEN"),
+        help="Your HuggingFace Access Token (or set HF_TOKEN)",
+    )
     parser.add_argument(
         "--repo",
         required=False,
@@ -62,4 +69,6 @@ if __name__ == "__main__":
         help="Your HuggingFace Repo Name",
     )
     args = parser.parse_args()
+    if not args.token:
+        parser.error("--token is required (or set the HF_TOKEN environment variable)")
     upd_sdk(args.token, args.repo)

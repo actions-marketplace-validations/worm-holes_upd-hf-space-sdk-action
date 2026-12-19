@@ -1,0 +1,24 @@
+name: 'Update HF Space SDK'
+description: 'Updates the SDK version of a Hugging Face Space to the latest release'
+author: 'worm-holes'
+branding:
+  icon: 'arrow-up-circle'
+  color: 'yellow'
+
+inputs:
+  token:
+    description: 'Hugging Face access token with write access to the Space'
+    required: true
+  repo:
+    description: 'Hugging Face Space id (e.g. worm-holes/my-space). Defaults to the calling GitHub repository.'
+    required: false
+    default: ${{ github.repository }}
+
+runs:
+  using: 'docker'
+  image: 'Dockerfile'
+  env:
+    HF_TOKEN: ${{ inputs.token }}
+  args:
+    - '--repo'
+    - ${{ inputs.repo }}
