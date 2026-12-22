@@ -58,6 +58,7 @@ When the Space id is the same as the calling GitHub repository, `repo` can be om
 
 - The Space must declare `sdk_version` in its `README.md` front matter (Spaces created from the default templates do).
 - The token must have write access to the Space.
+- The job must run on a Linux runner (e.g. `ubuntu-latest`); no Docker build is required.
 
 ## Development
 
@@ -66,7 +67,7 @@ pip install -r requirements.txt
 python update.py --token <HF_TOKEN> --repo <owner/space>
 ```
 
-The action is built from the [`Dockerfile`](Dockerfile) in this repository.
+The action is a [composite action](action.yml): it sets up Python 3.12 on the runner, installs the dependencies from `requirements.txt`, and runs `update.py` directly — no Docker image build is involved.
 
 ## License
 

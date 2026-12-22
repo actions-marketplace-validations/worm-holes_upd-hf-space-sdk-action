@@ -1,24 +1,33 @@
-name: 'Update HF Space SDK'
-description: 'Updates the SDK version of a Hugging Face Space to the latest release'
-author: 'worm-holes'
+name: "Update HF Space SDK"
+description: "Updates the SDK version of a Hugging Face Space to the latest release"
+author: "worm-holes"
 branding:
-  icon: 'arrow-up-circle'
-  color: 'yellow'
+  icon: "arrow-up-circle"
+  color: "yellow"
 
 inputs:
   token:
-    description: 'Hugging Face access token with write access to the Space'
+    description: "Hugging Face access token with write access to the Space"
     required: true
   repo:
-    description: 'Hugging Face Space id (e.g. worm-holes/my-space). Defaults to the calling GitHub repository.'
+    description: "Hugging Face Space id (e.g. worm-holes/my-space). Defaults to the calling GitHub repository."
     required: false
     default: ${{ github.repository }}
 
 runs:
-  using: 'docker'
-  image: 'Dockerfile'
-  env:
-    HF_TOKEN: ${{ inputs.token }}
-  args:
-    - '--repo'
-    - ${{ inputs.repo }}
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.12"
+
+    - name: Install dependencies
+      shell: bash
+      run: pip install -r "${{ github.action_path }}/requirements.txt"
+
+    - name: Update Space SDK
+      shell: bash
+      env:
+        HF_TOKEN: ${{ inputs.token }}
+      run: python "${{ github.action_path }}/update.py" --repo "${{ inputs.repo }}"

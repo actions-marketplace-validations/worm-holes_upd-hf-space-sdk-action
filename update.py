@@ -71,4 +71,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if not args.token:
         parser.error("--token is required (or set the HF_TOKEN environment variable)")
+
     upd_sdk(args.token, args.repo)
