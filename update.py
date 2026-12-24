@@ -13,8 +13,12 @@ def latest_ver(package: str = "gradio"):
     return response.json()["info"]["version"]
 
 
-def upd_md(repo, version, output="README.md"):
-    response = requests.get(f"{ENDPOINT}/{repo}/raw/main/README.md")
+def upd_md(repo, version, token=None, output="README.md"):
+    url = f"{ENDPOINT}/{repo}/raw/main/README.md"
+    response = requests.get(url)
+    if response.status_code == 401 and token:
+        response = requests.get(url, headers={"Authorization": f"Bearer {token}"})
+
     response.raise_for_status()
     text = response.text.replace("\r\n", "\n").replace("\r", "\n")
     pattern = re.compile(r"(?m)^(\s*sdk_version\s*:\s*)(?:[^\n]+)")
@@ -39,7 +43,7 @@ def upd_sdk(token, repo):
         return
 
     print(f"Latest SDK version: {late_ver}")
-    readme = upd_md(repo, late_ver)
+    readme = upd_md(repo, late_ver, token)
     if not readme:
         print(f"{repo} is already on SDK version {late_ver}, nothing to update.")
         return
